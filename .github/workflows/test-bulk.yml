@@ -1,0 +1,41 @@
+name: Test 1688 bulk check
+
+on:
+  workflow_dispatch:
+    inputs:
+      workers:
+        description: "How many products to check at once"
+        required: true
+        default: "10"
+      products:
+        description: "1688 product IDs, separated by commas (empty uses sync/test_ids.txt)"
+        required: false
+        default: ""
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install the scraper
+        run: python -m pip install -r requirements.txt
+
+      - name: Check the products
+        env:
+          ONE_SIX_EIGHT_EIGHT_PROXY: ${{ secrets.PROXY_URL }}
+          WORKERS: ${{ inputs.workers }}
+          PRODUCTS: ${{ inputs.products }}
+        run: python sync/test_bulk.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bulk-results
+          path: results/
+          if-no-files-found: ignore
