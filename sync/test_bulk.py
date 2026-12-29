@@ -49,10 +49,13 @@ def check(pid):
     try:
         record = parsers.parse_product(fetch.fetch_product_page(pid), pid) or {}
         skus = record.get("skus") or []
+        package_g = (record.get("package") or {}).get("weight_g")
+        no_weight = sum(1 for s in skus if not s.get("weight_g"))
         return {"id": pid, "result": "ok", "seconds": time.time() - start, "variants": len(skus),
                 "per_variant_price": record.get("is_priced_per_variant"),
                 "missing_price": sum(1 for s in skus if s.get("price") is None),
-                "skus": [{k: s.get(k) for k in ("id", "options", "price", "stock")} for s in skus]}
+                "variants_without_weight": no_weight, "package_weight_g": package_g,
+                "skus": [{k: s.get(k) for k in ("id", "options", "price", "stock", "weight_g")} for s in skus]}
     except fetch.OneSixEightEightNotFound as e:
         return {"id": pid, "result": "not_found", "seconds": time.time() - start, "why": str(e)[:120]}
     except fetch.OneSixEightEightBlocked as e:
@@ -86,6 +89,13 @@ print(f"Estimate for 30,000 products: {30000 * kb_per_page * loads / len(ids) / 
 print("Variants checked:", sum(r["variants"] for r in ok),
       "| priced by quantity tiers instead of per variant:", sum(1 for r in ok if r["per_variant_price"] is False),
       "| variants with no price:", sum(r["missing_price"] for r in ok))
+every_variant = sum(1 for r in ok if r["variants"] and r["variants_without_weight"] == 0)
+package_only = sum(1 for r in ok if (r["variants_without_weight"] or not r["variants"]) and r["package_weight_g"])
+no_weight = sum(1 for r in ok if (r["variants_without_weight"] or not r["variants"]) and not r["package_weight_g"])
+print(f"Weight: every variant has its own weight: {every_variant} | only the product's package weight: "
+      f"{package_only} | no weight at all (the importer would skip these): {no_weight}")
+print(f"Proxy data: about {stats['kb_compressed'] / max(len(ids), 1):.0f} KB compressed per product tried, "
+      f"check pages included")
 for r in results:
     if r["result"] != "ok":
         print(f"  {r['id']}: {r['result']} after {r['seconds']:.1f}s - {r.get('why', '')}")
