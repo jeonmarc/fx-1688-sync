@@ -6,6 +6,11 @@ English tags back: "<Main category>, <Subcategory>".
 
 Differences from the original:
 - Pets is added as a main category (it has its own collection, tag "Pets").
+- "Baby Clothes" is now "Babies" and covers every baby product (feeding,
+  diapers, bath, toys, strollers, nursery), not only clothes. Its collection
+  picks products by the tag "Babies".
+- Two short rules after the list send baby and pet products to Babies and
+  Pets instead of Home & Living or Kids' Fashion.
 - Every answer is checked against the list. An answer that isn't on it is
   asked again once; if it's still not on it, the product gets the tag
   "needs-category" so it can be sorted by hand.
@@ -28,7 +33,9 @@ CATEGORIES = {
     "Men's Fashion": ["Shirts", "T-Shirts", "Pants & Jeans", "Jackets & Coats", "Suits", "Knitwear",
                       "Shorts", "Hoodies & Sweatshirts", "Swimwear"],
     "Kids' Fashion": ["Girls", "Boys", "Tops & T-Shirts", "Pants & Shorts", "Dresses & Skirts", "Sets"],
-    "Baby Clothes": ["Bodysuits", "Sets", "Outerwear", "Rompers & Onesies", "Sleepwear", "Shoes & Accessories"],
+    "Babies": ["Bodysuits", "Sets", "Outerwear", "Rompers & Onesies", "Sleepwear", "Shoes & Accessories",
+               "Feeding & Bottles", "Diapers & Changing", "Bath & Care", "Toys & Teethers",
+               "Strollers & Carriers", "Nursery & Bedding", "Health & Safety"],
     "Shoes & Bags": ["Sneakers", "Heels", "Sandals", "Boots", "Handbags", "Backpacks", "Flats & Loafers",
                      "Wallets & Purses", "Luggage & Travel"],
     "Jewellery & Accessories": ["Necklaces", "Rings", "Bracelets", "Earrings", "Watches", "Scarves & Hats",
@@ -53,7 +60,11 @@ Product Title: {title}
 Product Description: {description}
 
 Categories List:
-{categories}"""
+{categories}
+
+Rules:
+- Anything made for babies and infants (about 0-3 years) goes under Babies, not under Home & Living or Kids' Fashion: baby clothes, bottles, baby food bowls and containers, pacifiers, diapers, baby bath items, teethers and rattles, strollers and carriers, cribs and crib storage, baby bedding.
+- Anything made for pets goes under Pets."""
 
 RETRY_NOTE = ("\n\nYour previous answer was not on the list. Use exactly one main category "
               "and one of ITS subcategories, spelled exactly as listed.")
