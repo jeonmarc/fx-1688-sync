@@ -253,7 +253,7 @@ def build(product, title_en, rate):
             "inventoryQuantities": [{"locationId": LOCATION, "name": "available", "quantity": int(sku["stock"])}],
         }
         if sku.get("id"):
-            variant["metafields"] = [{"namespace": "fx", "key": "sku_1688", "type": "single_line_text_field",
+            variant["metafields"] = [{"namespace": "fx1688", "key": "sku_1688", "type": "single_line_text_field",
                                       "value": str(sku["id"])}]
         image = next((images_by_value.get((dims[i]["name"], options[i])) for i in range(len(dims))
                       if images_by_value.get((dims[i]["name"], options[i]))), None)
@@ -303,7 +303,7 @@ def build(product, title_en, rate):
         "productOptions": options,
         "variants": variants,
         "files": files,
-        "metafields": [{"namespace": "fx", "key": "offer_1688", "type": "single_line_text_field", "value": offer}],
+        "metafields": [{"namespace": "fx1688", "key": "offer_1688", "type": "single_line_text_field", "value": offer}],
     }
     return {"input": spec_input, "title_en": title_en, "variants": len(variants), "dropped": dropped}, None
 
