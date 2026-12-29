@@ -64,6 +64,7 @@ jobs:
 
       - name: Import
         env:
+          PYTHONUNBUFFERED: "1"
           KEYWORDS: ${{ inputs.keywords }}
           PER_KEYWORD: ${{ inputs.per_keyword }}
           MIN_PRICE: ${{ inputs.min_price }}
@@ -78,5 +79,5 @@ jobs:
         run: python sync/importer.py
 
       - name: Scraper log (last lines)
-        if: failure()
+        if: always()
         run: tail -n 40 server.log
