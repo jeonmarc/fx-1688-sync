@@ -76,7 +76,7 @@ WORKERS = env_int("WORKERS", 8)
 
 # ---------- helpers ----------
 
-def get_json(url, timeout=90):
+def get_json(url, timeout=60):
     req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "fx-importer"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -330,7 +330,7 @@ def main():
     if store_variants >= 500000:
         budget = min(budget, 10000)
     print(f"Rate 1 CNY = {rate:.4f} USD ({source}); markup x{MARKUP}; store has {store_variants} variants; "
-          f"this run may create up to {budget} variants. {'DRY RUN - nothing is created.' if DRY_RUN else ''}")
+          f"this run may create up to {budget} variants. {'DRY RUN - nothing is created.' if DRY_RUN else ''}", flush=True)
 
     report, created_total, variants_total, seen = [], 0, 0, set()
     stop = False
@@ -344,6 +344,7 @@ def main():
                                      dropshipping="true", exclude_ads="true", min_price=MIN_PRICE, max_price=MAX_PRICE)
             if status != 200:
                 reasons["search page failed"] += 1
+                print(f"[{keyword}] search page {page} failed: {str((answer or {}).get('error'))[:200]}", flush=True)
                 break
             rows = answer.get("results") or []
             for row in rows:
@@ -357,6 +358,7 @@ def main():
                 candidates.append(oid)
             if len(candidates) >= PER_KEYWORD * 3 or not answer.get("next"):
                 break
+        print(f"[{keyword}] {len(candidates)} candidates from the search", flush=True)
         in_store = existing_offers(probe, candidates) if candidates else set()
         reasons["already in the store"] += len(in_store)
         candidates = [c for c in candidates if c not in in_store]
@@ -365,17 +367,21 @@ def main():
             if len(made) >= PER_KEYWORD or stop:
                 break
             batch = candidates[i:i + WORKERS * 2]
+            started = time.time()
             with ThreadPoolExecutor(max_workers=WORKERS) as pool:
                 fetched = list(pool.map(details, batch))
+            print(f"[{keyword}] read {len(batch)} product pages in {time.time() - started:.0f}s", flush=True)
             for offer, product, title_en, error in fetched:
                 if len(made) >= PER_KEYWORD:
                     break
                 if error:
                     reasons["page not read"] += 1
+                    print(f"  {offer}: page not read: {str(error)[:150]}", flush=True)
                     continue
                 spec, why = build(product, title_en, rate)
                 if not spec:
                     reasons[why.split(" (")[0]] += 1
+                    print(f"  {offer}: skipped, {why}", flush=True)
                     continue
                 if variants_total + spec["variants"] > budget:
                     reasons["would pass the variant limit"] += 1
@@ -399,6 +405,7 @@ def main():
                     reasons["Shopify refused"] += 1
                     print(f"  {offer}: Shopify refused: {str(e)[:200]}")
                     continue
+                print(f"  {offer}: created {pid.rsplit('/', 1)[1]} ({count} variants, {' / '.join(tags)})", flush=True)
                 made.append((offer, pid, tags, count))
                 made_variants += count
                 variants_total += count
