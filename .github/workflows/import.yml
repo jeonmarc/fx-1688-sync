@@ -1,0 +1,82 @@
+name: Import products from 1688
+
+on:
+  workflow_dispatch:
+    inputs:
+      keywords:
+        description: "Search words, separated by commas (Chinese works best)"
+        required: true
+        default: "儿童皮毛一体外套,女童皮衣加绒,男童机车皮衣,儿童羊羔毛外套"
+      per_keyword:
+        description: "Products to create per search word"
+        required: true
+        default: "5"
+      min_price:
+        description: "Lowest 1688 price in CNY (empty = no limit)"
+        required: false
+        default: "30"
+      max_price:
+        description: "Highest 1688 price in CNY (empty = no limit)"
+        required: false
+        default: "100"
+      sort:
+        description: "Which products first"
+        type: choice
+        options: [sales, relevance, price_asc, price_desc]
+        default: sales
+      max_new_variants:
+        description: "Stop before creating more variants than this in one run"
+        required: true
+        default: "9000"
+      dry_run:
+        description: "yes = only check and report, create nothing"
+        type: choice
+        options: ["no", "yes"]
+        default: "no"
+
+concurrency:
+  group: import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: python -m pip install -r requirements.txt openai
+
+      - name: Start the scraper
+        env:
+          ONE_SIX_EIGHT_EIGHT_PROXY: ${{ secrets.PROXY_URL }}
+        run: |
+          nohup python run.py > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://localhost:8000/ && break
+            sleep 2
+          done
+
+      - name: Import
+        env:
+          KEYWORDS: ${{ inputs.keywords }}
+          PER_KEYWORD: ${{ inputs.per_keyword }}
+          MIN_PRICE: ${{ inputs.min_price }}
+          MAX_PRICE: ${{ inputs.max_price }}
+          SORT: ${{ inputs.sort }}
+          MAX_NEW_VARIANTS: ${{ inputs.max_new_variants }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          SHOPIFY_SHOP: iuxbz9-w5
+          SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: python sync/importer.py
+
+      - name: Scraper log (last lines)
+        if: failure()
+        run: tail -n 40 server.log
