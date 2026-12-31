@@ -28,6 +28,18 @@ on:
         description: "Stop before creating more variants than this in one run"
         required: true
         default: "9000"
+      plan_file:
+        description: "Or a plan file in the repo (e.g. data/plan_winter.txt); it replaces the words above"
+        required: false
+        default: ""
+      keep_free:
+        description: "Variants to leave free under Shopify's 500,000 line"
+        required: true
+        default: "400"
+      max_variants_per_product:
+        description: "Skip products with more variants in stock than this"
+        required: true
+        default: "60"
       dry_run:
         description: "yes = only check and report, create nothing"
         type: choice
@@ -72,6 +84,9 @@ jobs:
           SORT: ${{ inputs.sort }}
           MAX_NEW_VARIANTS: ${{ inputs.max_new_variants }}
           DRY_RUN: ${{ inputs.dry_run }}
+          PLAN_FILE: ${{ inputs.plan_file }}
+          KEEP_FREE: ${{ inputs.keep_free }}
+          MAX_VARIANTS_PER_PRODUCT: ${{ inputs.max_variants_per_product }}
           SHOPIFY_SHOP: iuxbz9-w5
           SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
           SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
