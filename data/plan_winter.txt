@@ -1,0 +1,64 @@
+# Winter import plan, 31 Dec 2026
+# One line per 1688 search:  search words | lowest CNY | highest CNY | how many products  # what it is
+# Store price = CNY x today's rate x 1.45, about CNY x 0.22 (CNY 50 is about $11).
+# Every search is sorted by best-selling, needs a 1-piece minimum, 30+ orders on 1688,
+# and a supplier whose buyers come back (40%+). Lines run top to bottom; the run stops
+# while 400 variants are still free under Shopify's 500,000 line.
+
+# ---------- Babies: clothes ----------
+婴儿冬装套装 | 20 | 70 | 40          # baby winter outfit sets
+婴儿连体衣加厚 | 15 | 60 | 40        # thick baby onesies / rompers
+宝宝加绒卫衣套装 | 20 | 70 | 30      # baby fleece hoodie sets
+宝宝棉服外套 | 25 | 80 | 30          # baby padded coats
+新生儿衣服套装 | 15 | 60 | 30        # newborn outfit sets
+婴儿哈衣爬服 | 15 | 50 | 20          # baby crawl suits
+婴儿针织毛衣 | 15 | 60 | 20          # baby knit sweaters
+宝宝帽子围巾 | 8 | 40 | 15           # baby winter hats and scarves
+婴儿学步鞋 | 15 | 50 | 15            # first-walker shoes
+婴儿袜子加厚 | 5 | 30 | 10           # thick baby socks
+
+# ---------- Babies: supplies ----------
+婴儿睡袋 | 25 | 90 | 15              # baby sleeping bags
+婴儿抱被 | 20 | 80 | 15              # swaddle blankets
+婴儿安抚玩具 | 8 | 50 | 20           # soft soothing toys
+婴儿牙胶摇铃 | 5 | 30 | 15           # teethers and rattles
+婴儿口水巾围嘴 | 5 | 30 | 15         # bibs
+婴儿奶瓶 | 10 | 60 | 15              # baby bottles
+宝宝辅食餐具 | 8 | 50 | 15           # baby feeding sets
+婴儿背带 | 30 | 100 | 10             # baby carriers
+婴儿浴巾 | 10 | 50 | 10              # baby bath towels
+
+# ---------- Kids' Fashion ----------
+女童套装两件套秋冬 | 30 | 90 | 40    # girls' 2-piece winter sets
+男童套装两件套秋冬 | 30 | 90 | 40    # boys' 2-piece winter sets
+女童三件套 | 40 | 110 | 25           # girls' 3-piece sets
+男童三件套 | 40 | 110 | 25           # boys' 3-piece sets
+儿童皮毛一体外套 | 30 | 100 | 20     # leather-and-fur jackets like the screenshots
+女童棉服外套 | 40 | 110 | 30         # girls' padded coats
+男童棉服外套 | 40 | 110 | 30         # boys' padded coats
+儿童羽绒服 | 60 | 150 | 20           # kids' down jackets
+女童毛衣针织开衫 | 25 | 70 | 25      # girls' knit sweaters and cardigans
+男童毛衣 | 25 | 70 | 20              # boys' sweaters
+儿童加绒卫衣 | 25 | 70 | 25          # kids' fleece-lined hoodies
+儿童加绒裤 | 15 | 50 | 25            # kids' fleece-lined pants
+女童连衣裙秋冬 | 25 | 80 | 25        # girls' winter dresses
+女童加绒打底裤 | 10 | 40 | 15        # girls' fleece leggings
+儿童保暖内衣套装 | 20 | 60 | 15      # kids' thermal sets
+儿童雪地靴 | 30 | 90 | 15            # kids' snow boots
+儿童帽子围巾手套 | 10 | 40 | 10      # kids' hat, scarf and glove sets
+
+# ---------- Women's Fashion ----------
+女装两件套秋冬 | 40 | 120 | 35       # women's 2-piece winter sets
+女士针织套装 | 40 | 120 | 25         # women's knit sets
+女装三件套 | 50 | 130 | 20           # women's 3-piece sets
+羊羔毛外套女 | 50 | 140 | 25         # women's sherpa jackets
+女士皮衣外套 | 60 | 150 | 20         # women's leather jackets
+女士棉服短款 | 50 | 140 | 20         # women's short puffer coats
+女士毛呢大衣 | 70 | 160 | 15         # women's wool coats
+高领毛衣女 | 30 | 90 | 25            # turtleneck sweaters
+针织开衫女 | 30 | 90 | 20            # knit cardigans
+女士针织连衣裙 | 40 | 120 | 20       # knit dresses
+女士卫衣加绒 | 30 | 90 | 20          # fleece-lined sweatshirts
+加绒阔腿裤女 | 30 | 90 | 20          # fleece-lined wide-leg pants
+女士加绒打底裤 | 15 | 50 | 15        # fleece-lined leggings
+女士围巾 | 10 | 50 | 15              # scarves
