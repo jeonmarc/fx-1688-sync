@@ -18,7 +18,11 @@ FayExpress, the AI tagger's two category tags plus "fx-import", status Draft,
 and published to the Online Store so it shows as soon as it's set Active.
 
 Settings (environment):
-  KEYWORDS        search words, one per line or separated by commas
+  KEYWORDS        search words separated by commas; each may be "word|min|max|count"
+  PLAN_FILE       or a file in the repo with one "word | min | max | count  # note" per line
+  KEEP_FREE       variants to leave free under Shopify's 500,000 line (e.g. 400)
+  MIN_ORDERS      skip products with fewer 1688 orders than this (default 30)
+  MIN_SUPPLIER_REPEAT  skip suppliers whose repeat-buyer rate is below this % (default 40)
   PER_KEYWORD     products to create per keyword (default 5)
   MIN_PRICE, MAX_PRICE   price range in CNY (optional)
   SORT            sales (default), relevance, price_asc, price_desc
@@ -72,6 +76,29 @@ MAX_VARIANTS_PER_PRODUCT = env_int("MAX_VARIANTS_PER_PRODUCT", 100)
 MARKUP = env_float("MARKUP", 1.45)
 DRY_RUN = (os.environ.get("DRY_RUN") or "").strip().lower() in ("yes", "true", "1")
 WORKERS = env_int("WORKERS", 8)
+PLAN_FILE = (os.environ.get("PLAN_FILE") or "").strip()
+KEEP_FREE = env_int("KEEP_FREE", 0)          # variants to leave free under Shopify's 500,000 line
+MIN_ORDERS = env_int("MIN_ORDERS", 30)       # 1688 orders a product needs (proven sellers only)
+MIN_SUPPLIER_REPEAT = env_float("MIN_SUPPLIER_REPEAT", 40)   # % of the supplier's buyers who come back
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def load_plan():
+    """[(keyword, min_price, max_price, count)] from PLAN_FILE lines
+    "keyword | min | max | count  # note", or from KEYWORDS ("keyword|min|max|count", comma separated)."""
+    if PLAN_FILE:
+        path = PLAN_FILE if os.path.isabs(PLAN_FILE) else os.path.join(ROOT, PLAN_FILE)
+        raw = [line.split("#", 1)[0] for line in open(path, encoding="utf-8")]
+    else:
+        raw = KEYWORDS
+    plan = []
+    for line in raw:
+        parts = [p.strip() for p in line.split("|")]
+        if not parts or not parts[0]:
+            continue
+        get = lambda i: parts[i] if len(parts) > i and parts[i] else None  # noqa: E731
+        plan.append((parts[0], get(1) or MIN_PRICE, get(2) or MAX_PRICE, int(get(3) or PER_KEYWORD)))
+    return plan
 
 
 # ---------- helpers ----------
@@ -320,8 +347,9 @@ def details(offer):
 
 
 def main():
-    if not KEYWORDS:
-        raise SystemExit("No KEYWORDS given.")
+    plan = load_plan()
+    if not plan:
+        raise SystemExit("No KEYWORDS or PLAN_FILE given.")
     rate, source = cny_to_usd()
     shop = None if DRY_RUN else Shopify()
     probe = shop or Shopify()
@@ -329,19 +357,23 @@ def main():
     budget = MAX_NEW_VARIANTS
     if store_variants >= 500000:
         budget = min(budget, 10000)
+    if KEEP_FREE:
+        budget = min(budget, 500000 - KEEP_FREE - store_variants)
+    if budget <= 0:
+        raise SystemExit(f"No room: the store has {store_variants} variants and {KEEP_FREE} must stay free.")
     print(f"Rate 1 CNY = {rate:.4f} USD ({source}); markup x{MARKUP}; store has {store_variants} variants; "
           f"this run may create up to {budget} variants. {'DRY RUN - nothing is created.' if DRY_RUN else ''}", flush=True)
 
     report, created_total, variants_total, seen = [], 0, 0, set()
     stop = False
-    for keyword in KEYWORDS:
+    for keyword, min_price, max_price, per_keyword in plan:
         if stop:
             break
         reasons, made, made_variants = Counter(), [], 0
         candidates = []
         for page in range(1, MAX_PAGES + 1):
             status, answer = scraper("/products/search", query=keyword, page=page, sort=SORT, min_order=1,
-                                     dropshipping="true", exclude_ads="true", min_price=MIN_PRICE, max_price=MAX_PRICE)
+                                     dropshipping="true", exclude_ads="true", min_price=min_price, max_price=max_price)
             if status != 200:
                 reasons["search page failed"] += 1
                 print(f"[{keyword}] search page {page} failed: {str((answer or {}).get('error'))[:200]}", flush=True)
@@ -355,8 +387,16 @@ def main():
                 if (row.get("min_order_quantity") or 1) > 1:
                     reasons["minimum order above 1"] += 1
                     continue
+                orders = row.get("orders_count")
+                if orders is not None and orders < MIN_ORDERS:
+                    reasons["too few orders on 1688"] += 1
+                    continue
+                repeat = (row.get("supplier") or {}).get("repeat_buyer_rate")
+                if repeat is not None and repeat < MIN_SUPPLIER_REPEAT:
+                    reasons["supplier's buyers rarely come back"] += 1
+                    continue
                 candidates.append(oid)
-            if len(candidates) >= PER_KEYWORD * 3 or not answer.get("next"):
+            if len(candidates) >= per_keyword * 3 or not answer.get("next"):
                 break
         print(f"[{keyword}] {len(candidates)} candidates from the search", flush=True)
         in_store = existing_offers(probe, candidates) if candidates else set()
@@ -364,7 +404,7 @@ def main():
         candidates = [c for c in candidates if c not in in_store]
 
         for i in range(0, len(candidates), WORKERS * 2):
-            if len(made) >= PER_KEYWORD or stop:
+            if len(made) >= per_keyword or stop:
                 break
             batch = candidates[i:i + WORKERS * 2]
             started = time.time()
@@ -372,7 +412,7 @@ def main():
                 fetched = list(pool.map(details, batch))
             print(f"[{keyword}] read {len(batch)} product pages in {time.time() - started:.0f}s", flush=True)
             for offer, product, title_en, error in fetched:
-                if len(made) >= PER_KEYWORD:
+                if len(made) >= per_keyword:
                     break
                 if error:
                     reasons["page not read"] += 1

@@ -81,10 +81,22 @@ def check(answer):
     return None
 
 
+_CLIENT = None
+
+
+def shared_client():
+    """One OpenAI client for the whole run. It waits and retries by itself when
+    OpenAI says the account is going too fast (HTTP 429)."""
+    global _CLIENT
+    if _CLIENT is None:
+        _CLIENT = OpenAI(api_key=os.environ["OPENAI_API_KEY"], max_retries=8, timeout=60)
+    return _CLIENT
+
+
 def categorize(title, description="", client=None):
     """Return the two tags for a product, or [FALLBACK_TAG] if the AI can't
     give an answer that is on the list."""
-    client = client or OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+    client = client or shared_client()
     prompt = PROMPT.format(title=title, description=(description or "")[:500], categories=CATEGORIES_MAP)
     for attempt in range(2):
         response = client.chat.completions.create(
