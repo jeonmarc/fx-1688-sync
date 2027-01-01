@@ -1,0 +1,36 @@
+# Winter import plan, the part run #4 (31 Dec 2026) did not reach.
+# Boys' 2-piece sets: 8 of 40 were made, 32 left.
+# search words | lowest CNY | highest CNY | how many products  # what it is
+
+男童套装两件套秋冬 | 30 | 90 | 32    # boys' 2-piece winter sets
+女童三件套 | 40 | 110 | 25           # girls' 3-piece sets
+男童三件套 | 40 | 110 | 25           # boys' 3-piece sets
+儿童皮毛一体外套 | 30 | 100 | 20     # leather-and-fur jackets like the screenshots
+女童棉服外套 | 40 | 110 | 30         # girls' padded coats
+男童棉服外套 | 40 | 110 | 30         # boys' padded coats
+儿童羽绒服 | 60 | 150 | 20           # kids' down jackets
+女童毛衣针织开衫 | 25 | 70 | 25      # girls' knit sweaters and cardigans
+男童毛衣 | 25 | 70 | 20              # boys' sweaters
+儿童加绒卫衣 | 25 | 70 | 25          # kids' fleece-lined hoodies
+儿童加绒裤 | 15 | 50 | 25            # kids' fleece-lined pants
+女童连衣裙秋冬 | 25 | 80 | 25        # girls' winter dresses
+女童加绒打底裤 | 10 | 40 | 15        # girls' fleece leggings
+儿童保暖内衣套装 | 20 | 60 | 15      # kids' thermal sets
+儿童雪地靴 | 30 | 90 | 15            # kids' snow boots
+儿童帽子围巾手套 | 10 | 40 | 10      # kids' hat, scarf and glove sets
+
+# ---------- Women's Fashion ----------
+女装两件套秋冬 | 40 | 120 | 35       # women's 2-piece winter sets
+女士针织套装 | 40 | 120 | 25         # women's knit sets
+女装三件套 | 50 | 130 | 20           # women's 3-piece sets
+羊羔毛外套女 | 50 | 140 | 25         # women's sherpa jackets
+女士皮衣外套 | 60 | 150 | 20         # women's leather jackets
+女士棉服短款 | 50 | 140 | 20         # women's short puffer coats
+女士毛呢大衣 | 70 | 160 | 15         # women's wool coats
+高领毛衣女 | 30 | 90 | 25            # turtleneck sweaters
+针织开衫女 | 30 | 90 | 20            # knit cardigans
+女士针织连衣裙 | 40 | 120 | 20       # knit dresses
+女士卫衣加绒 | 30 | 90 | 20          # fleece-lined sweatshirts
+加绒阔腿裤女 | 30 | 90 | 20          # fleece-lined wide-leg pants
+女士加绒打底裤 | 15 | 50 | 15        # fleece-lined leggings
+女士围巾 | 10 | 50 | 15              # scarves
