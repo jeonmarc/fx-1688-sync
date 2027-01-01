@@ -110,8 +110,108 @@ def save(shop, wanted):
     return saved
 
 
+# ---------- Tupperware from Tmall (published through Dianxiaomi) ----------
+
+BRAND_QUERY = "created_at:>='2027-01-01T12:50:00Z' NOT tag:fx-import NOT tag:weight-estimated"
+BRAND_PRODUCTS = """query($q: String!, $after: String) {
+  products(first: 8, query: $q, after: $after, sortKey: CREATED_AT) {
+    pageInfo { hasNextPage endCursor }
+    nodes { id title
+      options { id name optionValues { id name } }
+      variants(first: 60) { nodes { id title inventoryItem { measurement { weight { value } } } } } } } }"""
+WEIGHTS = """mutation($id: ID!, $v: [ProductVariantsBulkInput!]!) {
+  productVariantsBulkUpdate(productId: $id, variants: $v) { userErrors { message } } }"""
+ADD_TAGS = """mutation($id: ID!, $t: [String!]!) { tagsAdd(id: $id, tags: $t) { userErrors { message } } }"""
+RULES["brand_title"] = (
+    "These are Chinese titles of Tupperware (\u7279\u767e\u60e0) products: bottles, thermal cups, lunch boxes and food containers. Write one clear "
+    "English product title for each, at most 70 characters, in Title Case, starting with 'Tupperware', with what it is, its "
+    "size (ml or L) and main feature. \u4fdd\u6e29\u676f is Insulated Bottle, \u4fdd\u9c9c\u76d2 is Food Container, \u996d\u76d2 is Lunch Box. Leave out years, seasons, "
+    "student, office, sale and gift words. Don't add anything that isn't in the title.")
+RULES["brand_option"] = (
+    "These are option names and values (colours, sizes, sets) of Tupperware bottles, lunch boxes and food containers. Translate each "
+    "into short, natural shop English, such as 'Sky Blue 550 ml' or '2-Piece Set (800 ml x 2)'. Keep every number, size and set "
+    "count. \u6709\u5438\u7ba1 is With Straw, \u65e0\u5438\u7ba1 is No Straw, \u6709\u5206\u683c is With Divider, \u65e0\u5206\u683c is No Divider, \u989c\u8272\u968f\u673a is Random Color, \u676f\u8d34 is Cup Sticker, "
+    "\u65e0\u5305\u88c5\u76d2 is No Gift Box, \u65e0\u9632\u4f2a\u7801 is No Security Code. Leave out the word \u7279\u767e\u60e0.")
+
+SIZE = re.compile(r"(\d+(?:\.\d+)?)\s*(ml|\u6beb\u5347|\u4eb3\u5347|l(?![a-z])|\u5347|m(?![a-z]))\s*(?:[*x\u00d7]\s*(\d+))?", re.I)
+COUNT = re.compile(r"([\d\u4e24])\s*(?:\u4e2a\u88c5|\u4ef6\u5957|\u4e2a\u3011)")
+
+
+def estimate_grams(title, variant):
+    """Tmall gives no weight. Estimate it from capacity, material and number of pieces, packaging included."""
+    steel = bool(re.search("\u4fdd\u6e29|\u4e0d\u9508\u94a2|\u7eaf\u949b|316|304", title))
+    box = bool(re.search("\u76d2|\u7897|\u50a8\u85cf", title)) and not steel
+
+    def pieces(text):
+        text = re.sub(r"(316|304)\s*L?", "", text)
+        out = []
+        for m in SIZE.finditer(text):
+            ml = float(m.group(1)) * (1000 if m.group(2).lower() in ("l", "\u5347") else 1)
+            if 50 <= ml <= 12000:
+                out += [ml] * int(m.group(3) or 1)
+        return out
+
+    found = pieces(variant)
+    big_set = re.search(r"(\d+)\u4ef6\u5957", variant)
+    if big_set and int(big_set.group(1)) >= 4 and len(found) < 2:      # a large set without its sizes
+        return int(big_set.group(1)) * 200
+    if not found:
+        found = pieces(title)[:1]
+    count = COUNT.search(variant) or (COUNT.search(title) if "\u4ef6\u5957" in title and len(found) < 2 else None)
+    if count and len(found) == 1:
+        n = 2 if count.group(1) == "\u4e24" else int(count.group(1))
+        found = found * max(1, n)
+    if not found:
+        found = [1000 if box else 450]
+    if steel:
+        grams = sum(ml * 0.35 + 120 for ml in found) + 60
+    elif box:
+        grams = sum(ml * 0.15 + 50 for ml in found) + 40
+    else:
+        grams = sum(ml * 0.17 + 40 for ml in found) + 30
+    return int(round(grams / 10.0) * 10)
+
+
+def brand_setup(shop):
+    cache_t, cache_o, after, done = {}, {}, None, 0
+    while True:
+        page = shop.graphql(BRAND_PRODUCTS, {"q": BRAND_QUERY, "after": after})["products"]
+        nodes = [p for p in page["nodes"] if "\u7279\u767e\u60e0" in p["title"]]
+        values = [(x["id"], x["name"]) for p in nodes for o in p["options"] for x in [o] + o["optionValues"] if CHINESE.search(x["name"])]
+        for cache, kind, texts, size in ((cache_t, "brand_title", [p["title"] for p in nodes], 8),
+                                         (cache_o, "brand_option", [t for _, t in values], 30)):
+            todo = [t for t in dict.fromkeys(texts) if t not in cache]
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                for r in pool.map(lambda b: ask(kind, b), [todo[i:i + size] for i in range(0, len(todo), size)]):
+                    cache.update(r)
+        save(shop, [(i, "name", cache_o[t]) for i, t in values if t in cache_o] +
+             [(p["id"], "title", cache_t[p["title"]]) for p in nodes if p["title"] in cache_t])
+        for p in nodes:
+            if "\u51c0\u6c34" in p["title"]:         # water purifier: no way to estimate, set by hand
+                shop.graphql(ADD_TAGS, {"id": p["id"], "t": ["Authentic Brands", "Home & Living", "Kitchen", "needs-weight"]})
+                print("  needs a weight by hand:", p["id"], flush=True)
+                continue
+            rows = [{"id": v["id"], "inventoryItem": {"measurement": {"weight": {
+                "unit": "KILOGRAMS", "value": estimate_grams(p["title"], v["title"]) / 1000}}}}
+                for v in p["variants"]["nodes"] if not v["inventoryItem"]["measurement"]["weight"]["value"]]
+            if rows:
+                errors = shop.graphql(WEIGHTS, {"id": p["id"], "v": rows})["productVariantsBulkUpdate"]["userErrors"]
+                if errors:
+                    print("  weight not saved:", p["id"], errors[0]["message"], flush=True)
+                    continue
+            shop.graphql(ADD_TAGS, {"id": p["id"], "t": ["Authentic Brands", "Home & Living", "Kitchen", "weight-estimated"]})
+            done += 1
+            print(f"  {cache_t.get(p['title'])} ({len(rows)} weights)", flush=True)
+        if not page["pageInfo"]["hasNextPage"]:
+            break
+        after = page["pageInfo"]["endCursor"]
+    print(f"Tupperware: {done} products set up", flush=True)
+
+
 def main():
     shop = Shopify()
+    if MODE == "translate":
+        brand_setup(shop)
     caches = {"option": {}, "title": {}}
     after, products, total = None, 0, {"options": 0, "titles": 0, "missed": 0}
     while True:
