@@ -38,6 +38,7 @@ Settings (environment):
 import http.client
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -279,6 +280,8 @@ def build(product, title_en, rate):
         seen.add(key)
         option_values = [{"optionName": dims[i]["name"], "name": options[i]} for i in range(len(dims))]
         code = "-".join([offer] + options)
+        if re.search("[,，\n]", code) and sku.get("id"):
+            code = f"{offer}-{sku['id']}"      # Dianxiaomi reads a comma as the end of a SKU
         variant = {
             "optionValues": option_values or [{"optionName": "Title", "name": "Default Title"}],
             "sku": code,

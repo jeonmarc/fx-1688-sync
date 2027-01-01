@@ -208,9 +208,45 @@ def brand_setup(shop):
     print(f"Tupperware: {done} products set up", flush=True)
 
 
+COMMA_SKUS = """query($q: String!, $after: String) {
+  products(first: 25, query: $q, after: $after, sortKey: CREATED_AT) {
+    pageInfo { hasNextPage endCursor }
+    nodes { id offer: metafield(namespace: "fx1688", key: "offer_1688") { value }
+      variants(first: 100) { nodes { id sku metafield(namespace: "fx1688", key: "sku_1688") { value } } } }
+  } }"""
+SET_SKUS = """mutation($id: ID!, $v: [ProductVariantsBulkInput!]!) {
+  productVariantsBulkUpdate(productId: $id, variants: $v) { userErrors { field message } } }"""
+
+
+def comma_skus(shop):
+    """Dianxiaomi reads a comma as the end of a SKU, so those variants can't be linked there.
+    Give them the SKU their Dianxiaomi goods already have: <1688 offer>-<1688 sku id>."""
+    after, changed, products = None, 0, 0
+    while True:
+        page = shop.graphql(COMMA_SKUS, {"q": f"tag:{TAG}", "after": after})["products"]
+        for p in page["nodes"]:
+            offer = (p["offer"] or {}).get("value")
+            rows = [{"id": v["id"], "inventoryItem": {"sku": f"{offer}-{v['metafield']['value']}"}}
+                    for v in p["variants"]["nodes"]
+                    if offer and v["metafield"] and re.search("[,，\n]", v["sku"] or "")]
+            if not rows:
+                continue
+            errors = shop.graphql(SET_SKUS, {"id": p["id"], "v": rows})["productVariantsBulkUpdate"]["userErrors"]
+            if errors:
+                print("  SKUs not changed on", p["id"], errors[:2], flush=True)
+                continue
+            changed += len(rows)
+            products += 1
+        if not page["pageInfo"]["hasNextPage"]:
+            break
+        after = page["pageInfo"]["endCursor"]
+    print(f"SKUs with commas: {changed} changed on {products} products", flush=True)
+
+
 def main():
     shop = Shopify()
     if MODE == "translate":
+        comma_skus(shop)
         brand_setup(shop)
     caches = {"option": {}, "title": {}}
     after, products, total = None, 0, {"options": 0, "titles": 0, "missed": 0}
