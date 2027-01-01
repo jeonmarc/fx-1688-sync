@@ -43,10 +43,13 @@ RULES = {
     "option": "These are option names and option values (colours, sizes, styles) of clothing and baby products in an online "
               "store. Translate each into short, natural shop English. Keep numbers, units and model codes. Write sizes "
               "like '110 cm', 'L (57-62 kg)'. 斤 is half a kilogram: convert it to kg. 码 after a number is the size. "
-              "均码 is One size. Leave out supplier notes such as 现货, 批发, 预售.",
+              "均码 is One Size. 适合身高 is Height. Leave out supplier notes such as 现货, 批发, 预售.",
     "title": "These are Chinese product titles from a wholesale site. Write one clear English product title for each, at most "
              "70 characters, in Title Case, saying what it is, who it's for and its main feature. Leave out years, 跨境, 批发, "
-             "厂家, 新款, 爆款 and other seller words. Don't use brand names, and don't add anything that isn't in the title.",
+             "厂家, 新款, 爆款 and other seller words. Don't use brand names, and don't add anything that isn't in the title. "
+             "Materials: 皮衣, 皮夹克 and PU皮 are Faux Leather (Leather only for 真皮); 羊羔毛 and 羊羔绒 are Sherpa Fleece; "
+             "fur such as 貂, 狐狸毛 and 皮草 is Faux Fur. Keep down, wool or cashmere only if the title says it. Keep set sizes "
+             "(两件套 is 2-Piece Set).",
 }
 
 
