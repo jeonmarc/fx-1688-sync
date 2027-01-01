@@ -112,7 +112,7 @@ def save(shop, wanted):
 
 # ---------- Tupperware from Tmall (published through Dianxiaomi) ----------
 
-BRAND_QUERY = "created_at:>='2027-01-01T12:50:00Z' NOT tag:fx-import NOT tag:weight-estimated"
+BRAND_QUERY = "created_at:>='2027-01-01T12:50:00Z' NOT tag:fx-import NOT tag:weight-estimated NOT tag:needs-weight"
 BRAND_PRODUCTS = """query($q: String!, $after: String) {
   products(first: 8, query: $q, after: $after, sortKey: CREATED_AT) {
     pageInfo { hasNextPage endCursor }
