@@ -23,6 +23,7 @@ Settings (environment):
   KEEP_FREE       variants to leave free under Shopify's 500,000 line (e.g. 400)
   MIN_ORDERS      skip products with fewer 1688 orders than this (default 30)
   MIN_SUPPLIER_REPEAT  skip suppliers whose repeat-buyer rate is below this % (default 40)
+  MIN_WEIGHT_G    a weight below this many grams counts as no weight (default 10)
   PER_KEYWORD     products to create per keyword (default 5)
   MIN_PRICE, MAX_PRICE   price range in CNY (optional)
   SORT            sales (default), relevance, price_asc, price_desc
@@ -34,6 +35,7 @@ Settings (environment):
   WORKERS         product pages fetched at once (default 8)
   SHOPIFY_SHOP, SHOPIFY_CLIENT_ID, SHOPIFY_CLIENT_SECRET, OPENAI_API_KEY
 """
+import http.client
 import json
 import os
 import sys
@@ -79,6 +81,7 @@ WORKERS = env_int("WORKERS", 8)
 PLAN_FILE = (os.environ.get("PLAN_FILE") or "").strip()
 KEEP_FREE = env_int("KEEP_FREE", 0)          # variants to leave free under Shopify's 500,000 line
 MIN_ORDERS = env_int("MIN_ORDERS", 30)       # 1688 orders a product needs (proven sellers only)
+MIN_WEIGHT_G = env_float("MIN_WEIGHT_G", 10)  # lighter is a supplier's placeholder (often 1 g), not a weight
 MIN_SUPPLIER_REPEAT = env_float("MIN_SUPPLIER_REPEAT", 40)   # % of the supplier's buyers who come back
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -113,13 +116,15 @@ def get_json(url, timeout=60):
             return e.code, json.load(e)
         except Exception:
             return e.code, {"error": str(e)}
+    except (OSError, http.client.HTTPException, ValueError) as e:   # too slow, cut off, or not JSON
+        return 504, {"error": f"{type(e).__name__}: {e}"}
 
 
 def scraper(path, **params):
     query = urllib.parse.urlencode({k: v for k, v in params.items() if v not in (None, "")})
     for attempt in range(3):
         status, data = get_json(f"{SCRAPER}{path}?{query}")
-        if status in (502, 503) and attempt < 2:      # blocked or paused: wait and try again
+        if status in (502, 503, 504) and attempt < 2:  # blocked, paused or too slow: wait and try again
             time.sleep(5 * (attempt + 1))
             continue
         return status, data
@@ -220,6 +225,11 @@ def one_piece_price(product):
     return first.get("price")
 
 
+def real_weight(grams):
+    """The weight, or None when it's missing or a placeholder such as 1 g."""
+    return grams if grams and grams >= MIN_WEIGHT_G else None
+
+
 def build(product, title_en, rate):
     """Turn the scraper's product into productSet input, or (None, reason)."""
     offer = str(product["id"])
@@ -259,7 +269,7 @@ def build(product, title_en, rate):
         if not price_cny:
             dropped["no price"] += 1
             continue
-        grams = sku.get("weight_g") or package_g
+        grams = real_weight(sku.get("weight_g")) or real_weight(package_g)
         if not grams:
             dropped["no weight"] += 1
             continue
@@ -427,7 +437,11 @@ def main():
                     reasons["would pass the variant limit"] += 1
                     stop = True
                     break
-                tags = tagging.categorize(product.get("title") or "", (product.get("description_text") or "")[:500])
+                try:
+                    tags = tagging.categorize(product.get("title") or "", (product.get("description_text") or "")[:500])
+                except Exception as e:       # the AI didn't answer: import it anyway, to be sorted later
+                    print(f"  {offer}: not tagged: {str(e)[:150]}", flush=True)
+                    tags = [tagging.FALLBACK_TAG]
                 spec["input"]["tags"] = tags + [IMPORT_TAG]
                 if DRY_RUN:
                     made.append((offer, None, tags, spec["variants"]))
