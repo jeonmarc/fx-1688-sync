@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shopify_api import Shopify  # noqa: E402
 import tagging  # noqa: E402
+import old_batch  # noqa: E402
 
 MODE = (os.environ.get("MODE") or "check").strip()
 TITLES = (os.environ.get("TITLES") or "yes").strip().lower() == "yes"
@@ -188,7 +189,7 @@ def brand_setup(shop):
              [(p["id"], "title", cache_t[p["title"]]) for p in nodes if p["title"] in cache_t])
         for p in nodes:
             if "\u51c0\u6c34" in p["title"]:         # water purifier: no way to estimate, set by hand
-                shop.graphql(ADD_TAGS, {"id": p["id"], "t": ["Authentic Brands", "Home & Living", "Kitchen", "needs-weight"]})
+                shop.graphql(ADD_TAGS, {"id": p["id"], "t": ["Home & Living", "Kitchen", "needs-weight"]})
                 print("  needs a weight by hand:", p["id"], flush=True)
                 continue
             rows = [{"id": v["id"], "inventoryItem": {"measurement": {"weight": {
@@ -199,7 +200,7 @@ def brand_setup(shop):
                 if errors:
                     print("  weight not saved:", p["id"], errors[0]["message"], flush=True)
                     continue
-            shop.graphql(ADD_TAGS, {"id": p["id"], "t": ["Authentic Brands", "Home & Living", "Kitchen", "weight-estimated"]})
+            shop.graphql(ADD_TAGS, {"id": p["id"], "t": ["Home & Living", "Kitchen", "weight-estimated"]})
             done += 1
             print(f"  {cache_t.get(p['title'])} ({len(rows)} weights)", flush=True)
         if not page["pageInfo"]["hasNextPage"]:
@@ -243,15 +244,11 @@ def comma_skus(shop):
     print(f"SKUs with commas: {changed} changed on {products} products", flush=True)
 
 
-def main():
-    shop = Shopify()
-    if MODE == "translate":
-        comma_skus(shop)
-        brand_setup(shop)
+def translate_tag(shop, tag):
     caches = {"option": {}, "title": {}}
     after, products, total = None, 0, {"options": 0, "titles": 0, "missed": 0}
     while True:
-        page = shop.graphql(PRODUCTS, {"q": f"tag:{TAG}", "after": after})["products"]
+        page = shop.graphql(PRODUCTS, {"q": f"tag:{tag}", "after": after})["products"]
         options, titles = [], []
         for p in page["nodes"]:
             products += 1
@@ -285,6 +282,18 @@ def main():
         after = page["pageInfo"]["endCursor"]
     print(f"Done: {products} products; {total['options']} colours/sizes and {total['titles']} titles in English, "
           f"{total['missed']} left in Chinese (run it again to retry).")
+
+
+def main():
+    shop = Shopify()
+    if MODE == "translate":
+        comma_skus(shop)
+        brand_setup(shop)
+        old_batch.prepare(shop)
+    translate_tag(shop, TAG)
+    if MODE == "translate":
+        translate_tag(shop, old_batch.BATCH)
+        old_batch.publish(shop)
 
 
 if __name__ == "__main__":
